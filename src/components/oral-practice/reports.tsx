@@ -446,6 +446,7 @@ function MeetingDetail({ report }: { report: MeetingReport }) {
             )}
           >
             <div className="mb-1 flex flex-wrap items-center gap-2">
+              {u.speaker && <b className="text-xs">{u.speaker}</b>}
               <span className="text-xs text-muted-foreground">{clock(u.t)}</span>
               {u.hits.map((id) => {
                 const c = report.categories.find((cat) => cat.id === id);

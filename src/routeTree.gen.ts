@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as MeetingRouteImport } from './routes/meeting'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as TeacherSetsRouteImport } from './routes/teacher-sets'
+import { Route as CallRoomRouteImport } from './routes/call.$room'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const TeacherSetsRoute = TeacherSetsRouteImport.update({
   path: '/teacher-sets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CallRoomRoute = CallRoomRouteImport.update({
+  id: '/call/$room',
+  path: '/call/$room',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/meeting': typeof MeetingRoute
   '/reports': typeof ReportsRoute
   '/teacher-sets': typeof TeacherSetsRoute
+  '/call/$room': typeof CallRoomRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/meeting': typeof MeetingRoute
   '/reports': typeof ReportsRoute
   '/teacher-sets': typeof TeacherSetsRoute
+  '/call/$room': typeof CallRoomRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,15 @@ export interface FileRoutesById {
   '/meeting': typeof MeetingRoute
   '/reports': typeof ReportsRoute
   '/teacher-sets': typeof TeacherSetsRoute
+  '/call/$room': typeof CallRoomRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/meeting' | '/reports' | '/teacher-sets'
+  fullPaths: '/' | '/meeting' | '/reports' | '/teacher-sets' | '/call/$room'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/meeting' | '/reports' | '/teacher-sets'
-  id: '__root__' | '/' | '/meeting' | '/reports' | '/teacher-sets'
+  to: '/' | '/meeting' | '/reports' | '/teacher-sets' | '/call/$room'
+  id:
+    '__root__' | '/' | '/meeting' | '/reports' | '/teacher-sets' | '/call/$room'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +77,7 @@ export interface RootRouteChildren {
   MeetingRoute: typeof MeetingRoute
   ReportsRoute: typeof ReportsRoute
   TeacherSetsRoute: typeof TeacherSetsRoute
+  CallRoomRoute: typeof CallRoomRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +110,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeacherSetsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/call/$room': {
+      id: '/call/$room'
+      path: '/call/$room'
+      fullPath: '/call/$room'
+      preLoaderRoute: typeof CallRoomRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +125,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeetingRoute: MeetingRoute,
   ReportsRoute: ReportsRoute,
   TeacherSetsRoute: TeacherSetsRoute,
+  CallRoomRoute: CallRoomRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

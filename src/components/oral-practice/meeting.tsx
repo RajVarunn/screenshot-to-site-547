@@ -12,6 +12,7 @@ import {
   Square,
   Trash2,
   Users,
+  Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +49,7 @@ type StartData = {
 };
 export function MeetingPage() {
   const { online } = useConnection();
+  const navigate = useNavigate();
   const presets = useLocalQuery<Preset[]>("presets", "/api/meeting/presets");
   const [title, setTitle] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
@@ -109,6 +111,21 @@ export function MeetingPage() {
     } catch (e) {
       setError(errorText(e));
     } finally {
+      setBusy("");
+    }
+  }
+  async function startCall() {
+    setBusy("call");
+    setError("");
+    try {
+      const call = await post<{ room: string; token: string }>("/api/call", {
+        title: title.trim() || "Live call",
+        categories: selected,
+        custom,
+      });
+      await navigate({ to: "/call/$room", params: { room: call.room }, search: { t: call.token } });
+    } catch (e) {
+      setError(errorText(e));
       setBusy("");
     }
   }
@@ -245,6 +262,17 @@ export function MeetingPage() {
             >
               <Mic />
               {busy === "audio" ? "Starting…" : "Start listening"}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!online || !!busy || (!selected.length && !custom.length)}
+              title="Video call with people on the same Wi-Fi; everyone's speech is transcribed with their name"
+              onClick={() => {
+                void startCall();
+              }}
+            >
+              <Video />
+              {busy === "call" ? "Starting…" : "Start live call"}
             </Button>
             <Button
               variant="outline"

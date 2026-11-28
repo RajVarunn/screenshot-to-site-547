@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   AudioLines,
   BookOpen,
@@ -70,6 +70,8 @@ export function AppHeader() {
   // Re-mount the nav after hydration so it reflects the real route.
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
+  // In a live call (often a friend's phone) the other tabs aren't available, so hide them.
+  const inCall = useRouterState({ select: (s) => s.location.pathname.startsWith("/call/") });
   return (
     <header className="app-header">
       <div className="header-inner">
@@ -79,7 +81,12 @@ export function AppHeader() {
           </span>
           Oral Practice
         </Link>
-        <nav className="main-nav" aria-label="Main navigation" key={hydrated ? "client" : "shell"}>
+        <nav
+          className="main-nav"
+          aria-label="Main navigation"
+          key={hydrated ? "client" : "shell"}
+          hidden={hydrated && inCall}
+        >
           <Link to="/" activeOptions={{ exact: true }} className="nav-link">
             <Mic size={16} />
             Practise
@@ -355,6 +362,7 @@ export function MomentCard({ moment }: { moment: import("@/lib/oral-types").Mome
     <article className="moment" style={categoryStyle(moment.color)}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <CategoryTag label={moment.label} color={moment.color} />
+        {moment.speaker && <b className="text-xs">{moment.speaker}</b>}
         <span className="text-xs text-muted-foreground">
           {clock(moment.t)} · {Math.round(moment.score * 100)}%
         </span>

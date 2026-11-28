@@ -39,7 +39,7 @@ export type OralState = {
   stats: Stats;
   opening?: string;
 };
-export type Utterance = { i: number; t: number; text: string; hits: string[] };
+export type Utterance = { i: number; t: number; text: string; hits: string[]; speaker?: string };
 export type Moment = {
   id: number;
   cat: string;
@@ -50,6 +50,7 @@ export type Moment = {
   score: number;
   note: string | null;
   pending?: boolean;
+  speaker?: string;
 };
 export type MeetingCategory = { id: string; label: string; color: string };
 export type Preset = MeetingCategory & { default: boolean };

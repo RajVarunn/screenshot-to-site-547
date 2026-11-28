@@ -871,3 +871,116 @@
     transition: none !important;
   }
 }
+
+/* ---------- Live call ---------- */
+.call-lobby {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 12px;
+}
+.call-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 24px;
+  align-items: start;
+}
+.call-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.call-grid {
+  display: grid;
+  gap: 12px;
+}
+.call-grid.n2,
+.call-grid.n3,
+.call-grid.n4 {
+  grid-template-columns: 1fr 1fr;
+}
+.call-tile {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: oklch(0.25 0.02 253);
+  border-radius: 8px;
+  overflow: hidden;
+  outline: 3px solid transparent;
+  transition: outline-color 0.15s;
+}
+.call-tile.speaking {
+  outline-color: var(--success);
+}
+.call-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.call-tile video.mirror {
+  transform: scaleX(-1);
+}
+.call-avatar {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 44px;
+  font-weight: 800;
+  color: oklch(0.9 0.02 253);
+}
+.call-name {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: oklch(0 0 0 / 0.55);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+.call-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.call-invite {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  margin-top: 16px;
+}
+.call-lane {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.call-lane .lane-chart {
+  height: 26px;
+}
+@media (max-width: 900px) {
+  .call-lobby,
+  .call-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .call-grid.n2,
+  .call-grid.n3,
+  .call-grid.n4 {
+    grid-template-columns: 1fr;
+  }
+  .call-invite {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
