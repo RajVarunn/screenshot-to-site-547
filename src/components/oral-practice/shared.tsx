@@ -66,6 +66,10 @@ export function useLocalQuery<T>(key: string, path: string) {
 }
 export function AppHeader() {
   const { status, online, checking } = useConnection();
+  // The offline build pre-renders one shell for "/", so the active tab is baked in as "Practise".
+  // Re-mount the nav after hydration so it reflects the real route.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   return (
     <header className="app-header">
       <div className="header-inner">
@@ -75,7 +79,7 @@ export function AppHeader() {
           </span>
           Oral Practice
         </Link>
-        <nav className="main-nav" aria-label="Main navigation">
+        <nav className="main-nav" aria-label="Main navigation" key={hydrated ? "client" : "shell"}>
           <Link to="/" activeOptions={{ exact: true }} className="nav-link">
             <Mic size={16} />
             Practise

@@ -84,8 +84,9 @@ export function MeetingPage() {
     setBusy(mode);
     setError("");
     try {
-      const cats = mode === "replay" ? ["followup"] : selected;
-      const customs = mode === "replay" ? ["student privacy"] : custom;
+      // Replay keeps the chosen categories and adds the two the sample script needs.
+      const cats = mode === "replay" ? [...new Set([...selected, "followup"])] : selected;
+      const customs = mode === "replay" ? [...new Set([...custom, "student privacy"])] : custom;
       const meetingTitle =
         title.trim() || (mode === "replay" ? "Oral practice pilot meeting" : "Untitled meeting");
       if (mode === "replay") {
@@ -288,6 +289,12 @@ function LiveMeeting({ data }: { data: StartData }) {
   const audio = useAudioStream();
   const audioRef = useRef(audio);
   audioRef.current = audio;
+  // Keep the newest line in view as the conversation grows.
+  const transcriptRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = transcriptRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [state.utterances.length, state.partial]);
   function accept(next: MeetingState) {
     if (!running.current) return;
     const count = qualifyingCount(next.utterances);
@@ -303,6 +310,9 @@ function LiveMeeting({ data }: { data: StartData }) {
   const acceptRef = useRef(accept);
   acceptRef.current = accept;
   async function sendLine(line: string) {
+    // A real line waits for an in-flight background refresh instead of being dropped.
+    if (line)
+      while (sendingRef.current && running.current) await new Promise((r) => setTimeout(r, 50));
     if (sendingRef.current || !running.current) return false;
     sendingRef.current = true;
     try {
@@ -507,7 +517,7 @@ function LiveMeeting({ data }: { data: StartData }) {
               {state.utterances.length} utterances
             </span>
           </h2>
-          <div className="mt-4 max-h-96 overflow-y-auto">
+          <div className="mt-4 max-h-96 overflow-y-auto" ref={transcriptRef}>
             {!state.utterances.length && (
               <p className="py-6 text-sm text-muted-foreground">
                 The conversation will appear here.

@@ -119,6 +119,17 @@ export function ReportsPage({ session }: { session: string | undefined }) {
     </>
   );
 }
+// Oral-practice points have no server colour; give each line its own so they can be told apart.
+const ORAL_PALETTE = [
+  "#2f5bd3",
+  "#1f8a4c",
+  "#c2410c",
+  "#7c3aed",
+  "#0e7490",
+  "#b91c1c",
+  "#a16207",
+  "#be185d",
+];
 function Timeline({
   timeline,
   categories,
@@ -164,8 +175,7 @@ function Timeline({
               type="monotone"
               dataKey={c.id}
               name={c.label}
-              stroke={c.color ?? "var(--primary)"}
-              strokeDasharray={c.color ? undefined : ["0", "5 3", "2 3"][i % 3]}
+              stroke={c.color ?? ORAL_PALETTE[i % ORAL_PALETTE.length] ?? "#2f5bd3"}
               strokeWidth={2}
               dot={false}
               isAnimationActive={false}
@@ -174,8 +184,12 @@ function Timeline({
         </LineChart>
       </ResponsiveContainer>
       <div className="flex flex-wrap justify-center gap-2">
-        {categories.map((c) => (
-          <CategoryTag key={c.id} label={c.label} {...(c.color ? { color: c.color } : {})} />
+        {categories.map((c, i) => (
+          <CategoryTag
+            key={c.id}
+            label={c.label}
+            color={c.color ?? ORAL_PALETTE[i % ORAL_PALETTE.length] ?? "#2f5bd3"}
+          />
         ))}
       </div>
     </div>
@@ -376,8 +390,8 @@ function MeetingDetail({ report }: { report: MeetingReport }) {
             {group.items.length ? (
               group.items.map((m) => (
                 <div className="report-point" key={m.id}>
-                  <p className="text-sm font-bold">{m.note ?? m.text}</p>
-                  <p className="my-2 text-sm text-muted-foreground">“{m.text}”</p>
+                  <p className="text-sm font-bold">{m.note ?? `“${m.text}”`}</p>
+                  {m.note && <p className="my-2 text-sm text-muted-foreground">“{m.text}”</p>}
                   <span className="text-xs text-muted-foreground">{clock(m.t)}</span>
                 </div>
               ))

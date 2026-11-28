@@ -80,11 +80,11 @@ export function TeacherPage() {
       if (draft) edit({ ...draft, stimulus_url: result.url, stimulus_kind: result.kind });
     });
   }
-  async function remove() {
-    if (!draft?.id || !window.confirm(`Delete “${draft.title}”? This cannot be undone.`)) return;
+  async function remove(target: PracticeSet | null = draft) {
+    if (!target?.id || !window.confirm(`Delete “${target.title}”? This cannot be undone.`)) return;
     await run("delete", async () => {
-      await api(`/api/sets/${draft.id}`, { method: "DELETE" });
-      setDraft(null);
+      await api(`/api/sets/${target.id}`, { method: "DELETE" });
+      if (draft?.id === target.id) setDraft(null);
       await queryClient.invalidateQueries({ queryKey: ["sets"] });
     });
   }
@@ -111,21 +111,35 @@ export function TeacherPage() {
           <div className="sidebar-list">
             {sets.isFetching && <Busy />}
             {sets.data?.map((set) => (
-              <Button
-                key={set.id}
-                variant="ghost"
-                className={`list-item ${draft?.id === set.id ? "selected" : ""}`}
-                onClick={() => choose(set)}
-              >
-                <BookOpen size={17} className="shrink-0" />
-                <div>
-                  <div className="text-sm font-bold">{set.title}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {set.stimulus_kind === "video" ? "Video" : "Picture"} · {set.categories.length}{" "}
-                    points
+              <div key={set.id} className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  className={`list-item min-w-0 flex-1 ${draft?.id === set.id ? "selected" : ""}`}
+                  onClick={() => choose(set)}
+                >
+                  <BookOpen size={17} className="shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold">{set.title}</div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {set.stimulus_kind === "video" ? "Video" : "Picture"} ·{" "}
+                      {set.categories.length} points
+                    </div>
                   </div>
-                </div>
-              </Button>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                  title={`Delete “${set.title}”`}
+                  aria-label={`Delete ${set.title}`}
+                  disabled={!online || !!busy}
+                  onClick={() => {
+                    void remove(set);
+                  }}
+                >
+                  <Trash2 size={16} />
+                </Button>
+              </div>
             ))}
             {!sets.data?.length && (
               <p className="py-5 text-sm text-muted-foreground">
@@ -155,17 +169,16 @@ export function TeacherPage() {
                 </h2>
                 {draft.id && (
                   <Button
-                    variant="ghost"
-                    size="icon"
+                    variant="outline"
+                    size="sm"
                     className="text-destructive"
-                    title="Delete set"
-                    aria-label="Delete set"
                     disabled={!online || !!busy}
                     onClick={() => {
                       void remove();
                     }}
                   >
                     <Trash2 />
+                    {busy === "delete" ? "Deleting…" : "Delete set"}
                   </Button>
                 )}
               </div>

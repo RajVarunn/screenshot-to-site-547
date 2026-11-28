@@ -9,10 +9,24 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-export default defineConfig({
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
-});
+// OFFLINE_SPA=1 npm run build  → static single-page app in dist/client, served by the local
+// Python server (app/dist) so the demo runs with no internet. Lovable's own build is unchanged.
+const offlineSpa = process.env["OFFLINE_SPA"] === "1";
+
+export default defineConfig(
+  offlineSpa
+    ? {
+        nitro: false,
+        tanstackStart: {
+          server: { entry: "server" },
+          spa: { enabled: true, prerender: { outputPath: "/index.html", crawlLinks: false } },
+        },
+      }
+    : {
+        tanstackStart: {
+          // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+          // nitro/vite builds from this
+          server: { entry: "server" },
+        },
+      },
+);
