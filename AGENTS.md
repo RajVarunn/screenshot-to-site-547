@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Frontend architecture
+- Keep the four content pages as separate TanStack routes, with navigation and connection state in the root shell, so direct URLs and shared status stay consistent.
+- Fetch the local REST service only after browser hydration; SSR cannot reach the user's machine, and the Python API owns all data and AI.
+- Centralize REST configuration and media URL resolution in the browser-safe API module; retain the supplied audio hook verbatim to preserve the Python server's PCM protocol.
+- Represent server-provided category colors through the semantic `--category-color` variable; geometry-only inline styles may position scores, thresholds and meters.
