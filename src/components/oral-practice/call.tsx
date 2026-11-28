@@ -29,6 +29,8 @@ import { startPcmUpload } from "@/lib/call-audio";
 import { CallMesh } from "@/lib/call-mesh";
 import { appendLane, clock, errorText, MEETING_THRESHOLD, qualifyingCount } from "@/lib/oral-api";
 import type { Report } from "@/lib/oral-types";
+import { Board } from "./board";
+import { Presenter } from "./presenter";
 import { Busy, CategoryTag, categoryStyle, ErrorNotice, MomentCard } from "./shared";
 
 type Phase = "loading" | "lobby" | "joining" | "in" | "left" | "ended" | "invalid";
@@ -49,7 +51,10 @@ export function CallPage({ room, token }: { room: string; token: string }) {
   const [lanes, setLanes] = useState<Record<string, number[]>>({});
   const [level, setLevel] = useState(0);
   const [ending, setEnding] = useState(false);
+  const [boardBig, setBoardBig] = useState(true);
   const live = useRef<{ stop: () => void } | null>(null);
+  // the camera/mic request, so Join can wait for it if permission hasn't been answered yet
+  const media = useRef<Promise<MediaStream | null> | null>(null);
   const countRef = useRef(0);
   const isHost = !!info?.join_url;
 
@@ -66,22 +71,30 @@ export function CallPage({ room, token }: { room: string; token: string }) {
         setPhase("invalid");
       });
     let stream: MediaStream | null = null;
-    navigator.mediaDevices
-      ?.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: "user" },
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      })
-      .then((s) => {
-        stream = s;
-        setLocal(s);
-      })
-      .catch(() =>
-        setError(
-          window.isSecureContext
-            ? "Allow camera and microphone access to join with video and voice."
-            : "Camera and mic need a secure (https) link. Open the invite link exactly as shared.",
-        ),
-      );
+    const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    const md = navigator.mediaDevices;
+    media.current = !md
+      ? Promise.resolve(null)
+      : md
+          .getUserMedia({
+            video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: "user" },
+            audio,
+          })
+          // camera busy or missing: still join with the mic, so speech is transcribed
+          .catch(() => md.getUserMedia({ audio }))
+          .then((s) => {
+            stream = s;
+            setLocal(s);
+            return s;
+          })
+          .catch(() => {
+            setError(
+              window.isSecureContext
+                ? "Allow microphone access (and camera, if you like) so your speech can be transcribed."
+                : "Camera and mic need a secure (https) link. Open the invite link exactly as shared.",
+            );
+            return null;
+          });
     return () => {
       live.current?.stop();
       stream?.getTracks().forEach((t) => t.stop());
@@ -108,6 +121,13 @@ export function CallPage({ room, token }: { room: string; token: string }) {
     const ctx = new AudioContext();
     void ctx.resume();
     try {
+      // First visit: the browser may still be asking for camera/mic permission. Wait for the
+      // answer instead of joining without a mic (which silently sent no speech).
+      const stream = local ?? (await media.current) ?? null;
+      if (!stream?.getAudioTracks().length)
+        setError(
+          "Your microphone isn't on, so your speech won't be transcribed. Check the browser's permission.",
+        );
       localStorage.setItem("call-name", name);
       const j = await callPost<CallJoin>(room, token, "join", { name });
       setMe({ peer: j.peer, name: j.name });
@@ -115,18 +135,18 @@ export function CallPage({ room, token }: { room: string; token: string }) {
       const signal = async (to: string, type: string, data: unknown) => {
         await callPost(room, token, "signal", { from: j.peer, to, type, data });
       };
-      const mesh = new CallMesh(j.peer, local, signal, (id, stream) =>
+      const mesh = new CallMesh(j.peer, stream, signal, (id, remoteStream) =>
         setRemote((prev) => {
           const next = { ...prev };
-          if (stream) next[id] = stream;
+          if (remoteStream) next[id] = remoteStream;
           else delete next[id];
           return next;
         }),
       );
-      const stopAudio = local?.getAudioTracks().length
+      const stopAudio = stream?.getAudioTracks().length
         ? startPcmUpload({
             ctx,
-            stream: local,
+            stream,
             onLevel: setLevel,
             send: async (pcm) => {
               await callApi(room, token, `audio?peer=${j.peer}`, { method: "POST", body: pcm });
@@ -274,8 +294,8 @@ export function CallPage({ room, token }: { room: string; token: string }) {
           </form>
           <p className="mt-5 flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck size={14} />
-            Video goes directly between devices on this Wi-Fi. Speech is transcribed on the host's
-            laptop and never leaves the room.
+            Video goes directly between devices on this Wi-Fi. Speech is transcribed by ElevenLabs;
+            the listener runs on the host's laptop.
           </p>
         </div>
       </div>
@@ -285,6 +305,7 @@ export function CallPage({ room, token }: { room: string; token: string }) {
   const others = peers.filter((p) => p.id !== me?.peer);
   const speakingMe = peers.find((p) => p.id === me?.peer)?.speaking;
   const tiles = 1 + others.length;
+  const gridTiles = tiles + (boardBig ? 0 : 1); // a shrunk board takes a normal tile slot
   return (
     <div className="call-layout">
       <div className="min-w-0">
@@ -296,7 +317,7 @@ export function CallPage({ room, token }: { room: string; token: string }) {
           </span>
         </div>
         <ErrorNotice message={error} />
-        <div className={`call-grid n${Math.min(tiles, 4)}`}>
+        <div className={`call-grid n${Math.min(gridTiles, 4)}`}>
           <Tile
             stream={local}
             name={`${me?.name ?? "You"} (you)`}
@@ -308,6 +329,17 @@ export function CallPage({ room, token }: { room: string; token: string }) {
           {others.map((p) => (
             <Tile key={p.id} stream={remote[p.id] ?? null} name={p.name} speaking={p.speaking} />
           ))}
+          {state && (
+            <div className={`call-tile board-tile ${boardBig ? "big" : ""}`}>
+              <Presenter
+                moments={state.moments}
+                recalls={state.recalls ?? []}
+                categories={state.categories}
+                expanded={boardBig}
+                onToggle={() => setBoardBig((b) => !b)}
+              />
+            </div>
+          )}
         </div>
         <div className="call-controls">
           <Button variant={micOn ? "outline" : "destructive"} onClick={() => toggle("audio")}>
@@ -461,6 +493,30 @@ function SidePanel({ state, lanes }: { state: CallState; lanes: Record<string, n
           </div>
         ))}
       </section>
+      {state.recalls?.length ? (
+        <section className="panel p-4">
+          <h2 className="section-title text-base">
+            Answered from memory{" "}
+            <span className="ml-1 text-xs font-normal text-muted-foreground">
+              {state.recalls.length}
+            </span>
+          </h2>
+          <div className="max-h-60 overflow-y-auto">
+            {[...state.recalls].reverse().map((r) => (
+              <RecallCard key={r.id} recall={r} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+      <section className="side-notes">
+        <Board
+          moments={state.moments}
+          categories={state.categories}
+          {...(state.talk ? { talk: state.talk } : {})}
+          title="Notes so far"
+          expanded
+        />
+      </section>
       <section className="panel p-4">
         <h2 className="section-title text-base">
           Moments{" "}
@@ -512,6 +568,21 @@ function SidePanel({ state, lanes }: { state: CallState; lanes: Record<string, n
         </div>
       </section>
     </>
+  );
+}
+
+export function RecallCard({ recall: r }: { recall: import("@/lib/oral-types").Recall }) {
+  return (
+    <article className="recall-card">
+      <p className="text-xs text-muted-foreground">
+        {r.asker ? `${r.asker} asked ` : ""}“{r.question}”
+      </p>
+      <p className="mt-1 text-sm font-bold">{r.answer}</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {r.source.speaker ? `${r.source.speaker}, ` : ""}
+        {clock(r.source.t)}: “{r.source.text}”
+      </p>
+    </article>
   );
 }
 

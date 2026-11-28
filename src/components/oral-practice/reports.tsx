@@ -21,6 +21,9 @@ import type {
   Report,
   TimelinePoint,
 } from "@/lib/oral-types";
+import { Board } from "./board";
+import { RecallCard } from "./call";
+import { dateItems, moneyItems, MoneyScene, TimelineScene } from "./presenter";
 import {
   Busy,
   CategoryTag,
@@ -379,7 +382,67 @@ function MeetingDetail({ report }: { report: MeetingReport }) {
     <>
       <ReportHeader report={report} value={String(report.moments.length)} label="moments captured">
         <p className="mt-5 border-t border-border pt-4 text-sm">{report.summary}</p>
+        {report.participants?.length ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            With {report.participants.join(", ")}
+          </p>
+        ) : null}
       </ReportHeader>
+      <div className="mt-7">
+        <Board
+          moments={report.moments}
+          categories={report.categories.map((c) => ({ ...c, color: c.color ?? "var(--primary)" }))}
+          {...(report.talk ? { talk: report.talk } : {})}
+          expanded
+        />
+      </div>
+      {report.recalls?.length ? (
+        <section className="report-section panel mt-5 p-6">
+          <h3 className="section-title">Answered from memory</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Questions the listener answered from earlier in the meeting, each checked against what
+            was actually said.
+          </p>
+          {report.recalls.map((r) => (
+            <RecallCard key={r.id} recall={r} />
+          ))}
+        </section>
+      ) : null}
+      {(moneyItems(report.moments).length > 0 || dateItems(report.moments).length > 0) && (
+        <div className="report-charts mt-5">
+          {moneyItems(report.moments).length > 0 && (
+            <div
+              className="board expanded"
+              style={
+                {
+                  "--accent": report.categories.find((c) => c.id === "money")?.color ?? "#a16207",
+                } as React.CSSProperties
+              }
+            >
+              <MoneyScene
+                moments={report.moments}
+                color={report.categories.find((c) => c.id === "money")?.color ?? "#a16207"}
+              />
+            </div>
+          )}
+          {dateItems(report.moments).length > 0 && (
+            <div
+              className="board expanded"
+              style={
+                {
+                  "--accent":
+                    report.categories.find((c) => c.id === "deadline")?.color ?? "#7c3aed",
+                } as React.CSSProperties
+              }
+            >
+              <TimelineScene
+                moments={report.moments}
+                color={report.categories.find((c) => c.id === "deadline")?.color ?? "#7c3aed"}
+              />
+            </div>
+          )}
+        </div>
+      )}
       <div className="mt-7 grid gap-5 lg:grid-cols-2">
         {[
           { title: "Decisions", items: decisions },

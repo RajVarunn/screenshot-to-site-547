@@ -116,11 +116,19 @@ export function AppHeader() {
                 {status.llm ? status.llm_model : "LLM off"}
               </span>
               <span className="status-pill model-status">{status.device.toUpperCase()}</span>
+              {status.speech && (
+                <span
+                  className={`status-pill model-status ${status.speech.error ? "speech-error" : ""}`}
+                  title={status.speech.error ?? `Voice: ${status.speech.voice ?? "auto"}`}
+                >
+                  {status.speech.error ? "⚠ ElevenLabs" : "ElevenLabs"}
+                </span>
+              )}
             </>
           ) : (
             <span className="status-pill model-status">
               <ShieldCheck size={12} />
-              Local & private
+              Listener runs locally
             </span>
           )}
         </div>
@@ -136,13 +144,26 @@ export function AppFooter() {
       </span>
       <span className="flex items-center gap-1.5">
         <ShieldCheck size={13} />
-        Made for local, private learning
+        Listener on this laptop · speech by ElevenLabs
       </span>
     </footer>
   );
 }
 export function ServerBanner() {
-  const { online, checking, retry } = useConnection();
+  const { online, checking, retry, status } = useConnection();
+  if (online && status?.speech?.error)
+    return (
+      <div className="server-banner" role="status">
+        <Unplug size={18} className="shrink-0 text-warning" />
+        <div>
+          <strong>Speech isn't working: {status.speech.error}.</strong>
+          <span className="ml-2 text-muted-foreground">
+            Add your key to <code>app/.env</code> as <code>ELEVENLABS_API_KEY=…</code> and restart
+            the server.
+          </span>
+        </div>
+      </div>
+    );
   if (online) return null;
   return (
     <div className="server-banner" role="status">

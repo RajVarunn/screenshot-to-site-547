@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAudioStream } from "@/hooks/useAudioStream";
 import { errorText, mediaUrl, post } from "@/lib/oral-api";
+import { playVoice, stopVoice } from "@/lib/voice";
 import type { OralState, PracticeSet, Report } from "@/lib/oral-types";
 import {
   Busy,
@@ -178,7 +179,7 @@ export function PracticePage() {
       )}
       <div className="library-footer">
         <ShieldCheck size={14} />
-        Your voice stays on your device. No cloud. No account needed.
+        Speech is transcribed by ElevenLabs. Ideas are checked by the listener on this laptop.
       </div>
       <div className="practice-notes">
         <div className="practice-note">
@@ -236,18 +237,14 @@ function OralSession({
   const eventKeys = useRef(new Set<string>());
   function speak(value: string) {
     setBubble(value);
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(value);
-    utterance.lang = "en-GB";
-    utterance.rate = 0.95;
-    isSpeaking.current = true;
-    setSpeaking(true);
-    utterance.onend = utterance.onerror = () => {
-      isSpeaking.current = false;
-      setSpeaking(false);
-    };
-    window.speechSynthesis.speak(utterance);
+    void playVoice(
+      value,
+      (on) => {
+        isSpeaking.current = on;
+        setSpeaking(on);
+      },
+      setError,
+    );
   }
   function accept(next: OralState) {
     setState(next);
@@ -263,7 +260,7 @@ function OralSession({
     speak(initial.opening ?? set.opening_question);
     return () => {
       stopRef.current();
-      window.speechSynthesis?.cancel();
+      stopVoice();
       isSpeaking.current = false;
     };
   }, []);
@@ -309,7 +306,7 @@ function OralSession({
   }
   async function finish() {
     audio.stop();
-    window.speechSynthesis?.cancel();
+    stopVoice();
     setBusy("end");
     setError("");
     try {
@@ -448,7 +445,7 @@ function OralSession({
           <StatsStrip stats={state.stats} />
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck size={14} />
-            Listening locally. Learning at your pace.
+            Transcribed by ElevenLabs · checked on this laptop.
           </div>
         </aside>
       </div>

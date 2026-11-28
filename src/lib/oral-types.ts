@@ -24,7 +24,19 @@ export type Stats = {
   utterances?: number;
   moments?: number;
 };
-export type Status = { llm: boolean; llm_model: string; threshold: number; device: string };
+export type Status = {
+  llm: boolean;
+  llm_model: string;
+  threshold: number;
+  device: string;
+  speech?: {
+    engine: string;
+    voice_model: string;
+    voice: string | null;
+    key_set: boolean;
+    error: string | null;
+  };
+};
 export type OralState = {
   id: string;
   committed: string;
@@ -54,9 +66,20 @@ export type Moment = {
 };
 export type MeetingCategory = { id: string; label: string; color: string };
 export type Preset = MeetingCategory & { default: boolean };
+export type Recall = {
+  id: number;
+  t: number;
+  question: string;
+  asker?: string | null;
+  answer: string;
+  support: number;
+  source: { t: number; speaker?: string | null; text: string };
+};
 export type MeetingState = {
   id: string;
   kind: "meeting";
+  recalls?: Recall[];
+  talk?: Record<string, number>;
   partial: string;
   utterances: Utterance[];
   moments: Moment[];
@@ -93,6 +116,9 @@ export type MeetingReport = {
   date: string;
   duration: number;
   summary: string;
+  recalls?: Recall[];
+  talk?: Record<string, number>;
+  participants?: string[];
   transcript: string;
   utterances: Utterance[];
   moments: Moment[];
